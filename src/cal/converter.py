@@ -27,4 +27,3 @@ def load_css(file: Path) -> dict:
             complete_colours.append([])
 
     return complete_colours
-print(load_css(Path("example.css")))
