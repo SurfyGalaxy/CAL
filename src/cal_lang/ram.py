@@ -24,10 +24,4 @@ class Ram:
     def dump(self):
         return self.contents
 
-a = Ram()
-a.write(0x00, 0xFF)
-a.write(0xF1, 0xAB)
-print(a.read(0xF1))
-print(a.read(0xFF))
-a.write(0xF1, 0x00)
-print(a.dump())
+ram = Ram()

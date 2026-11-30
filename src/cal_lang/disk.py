@@ -8,8 +8,8 @@ class Disk:
     
     def reload_cache(self):
         from pathlib import Path
-        import helper
-        import converter
+        from . import helper
+        from . import converter
         positions = converter.load_css(Path(helper.resource_path("disk.css")))
         for data in positions[0]:
             address = data[:4]
@@ -23,19 +23,19 @@ class Disk:
             else:
                 del self.contents[address]
         else:
-            import error
+            from . import error
             error.traceback(error.RAM_WRITE_ERR)
 
     def read(self, address):
         if (0 <= address <= self.max_address):
             return self.contents.get(address, 0x00)
         else:
-            import error
+            from . import error
             error.traceback(error.RAM_READ_ERR)
     
     def write_to_disk(self):
         from pathlib import Path
-        import helper
+        from . import helper
         string_codes = self.template_top
         for address, value in self.contents.items():
             string_codes = string_codes + f"   color: #{address:04X}{value:02X}00;\n"
