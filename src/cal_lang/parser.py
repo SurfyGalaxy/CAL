@@ -35,9 +35,9 @@ def parse(file: pathlib.Path) -> list[list]:
                     if flag_1 == "1":
                         param_1 = (ram.read, param_1)
                     if flag_2 == "1":
-                        param_2 = (ram.read, param_1)
+                        param_2 = (ram.read, param_2)
                 done_code.extend([param_1, param_2])
-            else:
+            else: # Flags is a param
                 done_code.extend([flags, param_1, param_2])
             codes.append(done_code)
         functions.append(codes)
