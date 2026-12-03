@@ -10,7 +10,10 @@ class Disk:
         from pathlib import Path
         from . import helper
         from . import converter
-        positions = converter.load_css(Path(helper.resource_path("disk.css")))
+        if not Path("disk.css").is_file():
+            print("disk.css not found, creating...")
+            Path("disk.css").write_text(".data {\n}", encoding="utf-8")
+        positions = converter.load_css(Path("disk.css"))
         for data in positions[0]:
             address = data[:4]
             value = data[4:-2]
@@ -40,7 +43,7 @@ class Disk:
         for address, value in self.contents.items():
             string_codes = string_codes + f"   color: #{address:04X}{value:02X}00;\n"
         complete = string_codes + self.template_bottom
-        with open(Path(helper.resource_path("disk.css")), "w") as f:
+        with open(Path("disk.css"), "w") as f:
             f.write(complete)
     
     def dump_cache(self):

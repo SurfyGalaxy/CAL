@@ -9,4 +9,4 @@ INTERNALMISSING = 6
 
 def traceback(error, position=("UNKNOWN", "UNKNOWN")):
     print(error)
-    sys.exit(1)
+    sys.exit(error + 1)
