@@ -141,6 +141,33 @@ class computer():
         self.block = int(a[0], 16)
         self.line = int(a[1], 16) - 1
     
-    def JNZ(self, a):
+    def JNZ(self, a): # Jump to block <0>, line <1> if ZF = False
         if not self.ZF:
             self.JMP(a)
+    
+    def JZ(self, a): # Jump to block <0>, line <1> if ZF = True
+        if self.ZF:
+            self.JMP(a)
+    
+    def JA(self, a): # Jump to block <0>, line <1> if ZF = False and CF = False
+        if not self.ZF and not self.CF:
+            self.JMP(a)
+    
+    def JB(self, a): # Jump to block <0>, line <1> if CF = True
+        if self.CF:
+            self.JMP(a)
+    
+    def CMP(self, a): # <0> - <1>, discard result, update flags
+        from .ram import ram
+        result = ram.read(int(a[0], 16)) - int(a[1], 16)
+        if result < 0:
+            self.CF = True
+        else:
+            self.CF = False
+        
+        result = result & 0xFF
+        if result == 0x00:
+            self.ZF = True
+        else:
+            self.ZF = False
+        print(f"RAM: {ram.dump()} ZF: {self.ZF} CF: {self.CF}")
