@@ -1,7 +1,8 @@
 def main():
-    from . import parser
-    from pathlib import Path
-    parser.parse(Path("example.css"))
+    from . import runtime
+    e = runtime.computer("example.css")
+    while True:
+        e.step()
 
 if __name__ == "__main__":
     main()

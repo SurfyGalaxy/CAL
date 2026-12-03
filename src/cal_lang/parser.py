@@ -23,7 +23,6 @@ def parse(file: pathlib.Path) -> list[list]:
             flags = code[2:4]
             param_1 = code[4:6]
             param_2 = code[-2:]
-            print((opcode, flags, param_1, param_2))
             if opcode not in opcodes:
                 from . import error
                 error.traceback(error.SYNTAX_ERR, (func_index, code_index))
@@ -41,4 +40,4 @@ def parse(file: pathlib.Path) -> list[list]:
                 done_code.extend([flags, param_1, param_2])
             codes.append(done_code)
         functions.append(codes)
-    print(functions)
+    return functions

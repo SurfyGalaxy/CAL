@@ -1,11 +1,11 @@
 RR              GG                   BB      AA
 00 = exit       register or real?    code    unused
-01 = move       "                    target  value
-02 = add        "                    target  value
-03 = subtract   "                    target  value
-04 = multiply   "                    target  value
-05 = divide     "                    target  value
-06 = print      "                    value   length
+01 = move       "                    value   target
+02 = add        "                    value   target  
+03 = subtract   "                    value   target
+04 = multiply   "                    value   target
+05 = divide     "                    value   target
+06 = print      "                    value   target
 07 = JMP        "                    func #
 08 = JNZ/JNE    "                    func #
 09 = JZ/JE      "                    func #

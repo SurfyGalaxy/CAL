@@ -8,7 +8,7 @@ class Ram:
         if (0 <= address <= self.max_address) and (0 <= value <= self.max_value):
             if value > 0:
                 self.contents[address] = value
-            else:
+            elif address in self.contents:
                 del self.contents[address]
         else:
             import error
