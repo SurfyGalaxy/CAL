@@ -3,6 +3,7 @@ class computer():
         from pathlib import Path
 
         from . import parser
+        from .disk import disk
         self.ZF = False
         self.CF = False 
         self.line = 0 # Line # within 1 block
@@ -11,6 +12,7 @@ class computer():
 
         self.MAX_STACK = 1000
         self.PROGRAM = parser.parse(Path(program))
+        disk.reload_cache()
     
     def lookup(self, param):
         if isinstance(param, tuple):
@@ -39,10 +41,17 @@ class computer():
             self.line += 1
         else:
             import sys
+            shutdown()
             sys.exit()
+    
+    def shutdown(self):
+        from .disk import disk
+        disk.write_to_disk()
+        print("Disk writing complete")
 
     def exit(self, a): # exit(<0>)
         import sys
+        shutdown()
         sys.exit(int(a[0], 16))
 
     def MOV(self, a): # {<0>} = <1>
@@ -186,3 +195,7 @@ class computer():
             del self.stack[-1]
         else:
             self.JMP([0, 0])
+    
+    def write(self, a): # !TYPE 1 OPERATION! Write <0> to memory address <1><2>
+        from .disk import disk
+        disk.write(int(a[0], 16), int(a[1] + a[2], 16))

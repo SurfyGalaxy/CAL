@@ -46,11 +46,4 @@ class Disk:
     def dump_cache(self):
         return self.contents
 
-a = Disk()
-a.reload_cache()
-print(a.dump_cache())
-print(a.read(0x0000))
-a.write(0x0000, 0x00)
-print(a.read(0x0000))
-a.write(0xABCD, 0xAA)
-a.write_to_disk()
+disk = Disk()
