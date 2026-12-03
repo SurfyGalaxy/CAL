@@ -37,6 +37,9 @@ class computer():
 
         if self.line + 1 < len(self.PROGRAM[self.block]):
             self.line += 1
+        else:
+            import sys
+            sys.exit()
 
     def exit(self, a): # exit(<0>)
         import sys
@@ -171,3 +174,15 @@ class computer():
         else:
             self.ZF = False
         print(f"RAM: {ram.dump()} ZF: {self.ZF} CF: {self.CF}")
+    
+    def CALL(self, a): # Like JMP but stores a reference to the stack to RET to later
+        self.block = int(a[0], 16)
+        self.line = int(a[1], 16) - 1
+        self.stack.append((self.block, self.line))
+    
+    def RET(self, a): # Return to last CALL location, or to the start if there is no CALLs in the stack
+        if len(self.stack) > 0:
+            self.block, self.linex = self.stack[-1]
+            del self.stack[-1]
+        else:
+            self.JMP([0, 0])
