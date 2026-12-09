@@ -11,7 +11,9 @@ def load_css(file: Path) -> dict:
 
     stripped_funcs = []
     for func in split_data:
-        stripped_funcs.append(func.split("{")[1].strip())
+        temp = func.split("{")
+        if len(temp) >= 2:
+            stripped_funcs.append(temp[1].strip())
     func_unterminated_colours = []
 
     for func in stripped_funcs:

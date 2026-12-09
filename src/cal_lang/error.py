@@ -8,5 +8,5 @@ FILENOTFOUND = 5
 INTERNALMISSING = 6
 
 def traceback(error, position=("UNKNOWN", "UNKNOWN")):
-    print(error)
-    sys.exit(error + 1)
+    print(error, position)
+    sys.exit(error * 10)
