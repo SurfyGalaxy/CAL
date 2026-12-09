@@ -10,7 +10,6 @@ class computer():
         self.block = 0 # Which block to look in
         self.stack = []
 
-        self.MAX_STACK = 1000
         self.PROGRAM = parser.parse(Path(program))
         disk.reload_cache()
     
