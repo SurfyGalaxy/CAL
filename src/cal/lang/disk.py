@@ -11,7 +11,6 @@ class Disk:
         from . import helper
         from . import converter
         if not Path("disk.css").is_file():
-            print("disk.css not found, creating...")
             Path("disk.css").write_text(".data {\n}", encoding="utf-8")
         positions = converter.load_css(Path("disk.css"))
         for data in positions[0]:
@@ -20,21 +19,13 @@ class Disk:
             self.contents[int(address, 16)] = int(value, 16)
     
     def write(self, address, value):
-        if (0 <= address <= self.max_address) and (0 <= value <= self.max_value):
-            if value > 0:
-                self.contents[address] = value
-            elif address in self.contents:
-                del self.contents[address]
-        else:
-            from . import error
-            error.traceback(error.RAM_WRITE_ERR)
+        if value > 0:
+            self.contents[address] = value
+        elif address in self.contents:
+            del self.contents[address]
 
     def read(self, address):
-        if (0 <= address <= self.max_address):
-            return self.contents.get(address, 0x00)
-        else:
-            from . import error
-            error.traceback(error.RAM_READ_ERR)
+        return self.contents.get(address, 0x00)
     
     def write_to_disk(self):
         from pathlib import Path

@@ -2,9 +2,6 @@ from pathlib import Path
 
 def load_css(file: Path) -> dict:
     function = 0
-    if not file.is_file():
-        from . import error
-        error.traceback(error.FILENOTFOUND)
     with open(file) as f:
         data = f.read()
     split_data = data.split("}\n")

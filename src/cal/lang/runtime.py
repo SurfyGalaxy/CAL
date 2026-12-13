@@ -20,28 +20,40 @@ class computer():
         return param
     
     def step(self):
-        instruction = self.PROGRAM[self.block][self.line]
+        try:
+            instruction = self.PROGRAM[self.block][self.line]
+        except IndexError:
+            import sys
+            print(f"InvalidJumpError: Jumped to a non-existent position B{self.block + 1}/L{self.line + 1}")
+            sys.exit(1)
+
         if len(instruction) == 3:
             opcode, param_1, param_2 = instruction
             param_3 = None
         else:
             opcode, param_1, param_2, param_3 = instruction
-        
+            
         param_1 = self.lookup(param_1)
         param_2 = self.lookup(param_2)
         if param_3 is not None:
             param_3 = self.lookup(param_3)
-        
+
         params = [param_1, param_2, param_3]
         method = getattr(self, opcode)
+        self.past_position = f"B{self.block + 1}/L{self.block + 1}"
         method(params)
 
-        if self.line + 1 < len(self.PROGRAM[self.block]):
-            self.line += 1
-        else:
+        try:
+            if self.line + 1 < len(self.PROGRAM[self.block]):
+                self.line += 1
+            else:
+                import sys
+                self.shutdown()
+                sys.exit()
+        except IndexError:
             import sys
-            self.shutdown()
-            sys.exit()
+            print(f"InvalidJumpError: Jumped to a non-existent position B{self.block + 1}/L{self.line + 1}\nInstruction position: {self.past_position}")
+            sys.exit(1)
     
     def shutdown(self):
         from .disk import disk
@@ -101,8 +113,9 @@ class computer():
     
     def DIV(self, a): # {<0>} /= <1>
         if int(a[1], 16) == 0:
-            from . import error
-            error.traceback(error.DIVZERO, (self.block, self.line))
+            import sys
+            print(f"DivideByZeroError: Attempted division by zero\nInstruction position: B{self.block + 1}/L{self.line + 1}")
+            sys.exit(1)
 
         from .ram import ram
         result = ram.read(int(a[0], 16)) // int(a[1], 16)

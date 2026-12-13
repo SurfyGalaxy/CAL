@@ -7,8 +7,8 @@ def parse(file: pathlib.Path) -> list[list]:
     from . import helper
 
     if not Path(resources.files(__package__).joinpath("opcodes.json")).is_file():
-        from . import error
-        error.traceback(error.INTERNALMISSING)
+        import sys
+        print(f"MissingResourceError: Internal file 'opcodes.json' not found")
     with open(resources.files(__package__).joinpath("opcodes.json")) as f:
         opcodes = json.load(f)
 
@@ -24,8 +24,9 @@ def parse(file: pathlib.Path) -> list[list]:
             param_1 = code[4:6]
             param_2 = code[-2:]
             if opcode not in opcodes:
-                from . import error
-                error.traceback(error.SYNTAX_ERR, (func_index, code_index))
+                import sys
+                print(f"InvalidOpcodeError: Unknown opcode 0x{opcode}\nInstruction Position: B{len(functions) + 1}/L{len(codes) + 1}")
+                sys.exit(1)
             done_code = [opcodes[opcode][0]]
             if opcodes[opcode][1] == 0:
                 if "1" in flags:
