@@ -82,13 +82,14 @@ def assemble(file: Path, output: Path) -> Path:
             if (not re.fullmatch(r"^(?:[0-9A-F]{2})$", param1)) or (not re.fullmatch(r"^(?:[0-9A-F]{4})$", param2)):
                 print(f"SyntaxError: Invalid hex\nLine{expression[0]}: '{line_string}'")
                 sys.exit(1)
-            complete = complete + f"color: #{code}{int(param1, 16) - 1}{int(param2, 16) - 1};\n"
+            complete = complete + f"color: #{code}{param1}{param2};\n"
         
         elif code == "ZZ": # BLOCK
             if len(command) != 1:
                 print(f"SyntaxError: {command[0]} expects 0 parameters, got {len(command) - 1}\nLine {expression[0]}: '{line_string}'")
                 sys.exit(1)
             complete = complete + f"color: #FFFFFF;\n{'}'}\n.block{block} {'{'}\n"
+            block += 1
     
     complete = f".block0 {'{'}\n{complete}color: #FFFFFF;\n{'}'}"
 
