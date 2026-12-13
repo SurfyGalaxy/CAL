@@ -2,7 +2,7 @@ class computer():
     def __init__(self, program: str):
         from pathlib import Path
 
-        from . import parser
+        from ..common import parser
         from .disk import disk
         self.ZF = False
         self.CF = False 
