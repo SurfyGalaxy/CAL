@@ -24,28 +24,26 @@ def assemble(file: Path, output: Path) -> Path:
     complete = ""
     block = 1
     for expression in lines:
+        line_string = f"{expression[0]}={expression[1]}"
         command = expression[1].split(" ")
-        if len(expression) != 2: # idek if .env can be just a key
-            print("Syntax error 1")
-            sys.exit(1)
-        if len(command) < 2 and command[0].upper() != "BLOCK":
-            print("Syntax error 2")
+        if expression[1] == '': # because envs can do this for some reason
+            print(f"SyntaxError: Key is missing a value\nLine {expression[0]}: '{line_string}'")
             sys.exit(1)
         if command[0].upper() not in opcodes:
-            print("Syntax error 3")
+            print(f"SyntaxError: Unknown keyword '{command[0]}'\nLine {expression[0]}: '{line_string}'")
             sys.exit(1)
 
         code = opcodes[command[0].upper()]
         if re.fullmatch(r"^(?:0[1-9A-E])$", code.upper()): # 2 params
                     if len(command) != 3:
-                        print("Syntax error 4")
+                        print(f"SyntaxError: {command[0]} expects 2 parameters, got {len(command) - 1}\nLine {expression[0]}: '{line_string}'")
                         sys.exit(1)
                     flags = ""
                     params = ""
                     for param in command[1:]:
                         param = param.upper().strip(',')
                         if not verify_hex(param):
-                            print("Syntax error 5")
+                            print(f"SyntaxError: Invalid hex\nLine{expression[0]}: '{line_string}'")
                             sys.exit(1)
                         if '[' in param:
                             flags = flags + '1'
@@ -57,17 +55,17 @@ def assemble(file: Path, output: Path) -> Path:
 
         elif code.upper() == "0F": # RET
             if len(command) != 1:
-                        print("Syntax error 6")
+                        print(f"SyntaxError: {command[0]} expects 0 parameters, got {len(command) - 1}\nLine {expression[0]}: '{line_string}'")
                         sys.exit(1)
             complete = complete + f"color: #0F000000;\n"
 
         elif code == "00": # EXIT
             if len(command) != 2:
-                        print("Syntax error 7")
+                        print(f"SyntaxError: {command[0]} expects 1 parameter, got {len(command) - 1}\nLine {expression[0]}: '{line_string}'")
                         sys.exit(1)
             param = command[1].upper()
             if not verify_hex(param):
-                print("Syntax error 8")
+                print(f"SyntaxError: Invalid hex\nLine{expression[0]}: '{line_string}'")
                 sys.exit(1)
             if '[' in param:
                 complete = complete + f"color: #0010{param}00;\n"
@@ -76,22 +74,19 @@ def assemble(file: Path, output: Path) -> Path:
         
         elif code in {"10", "11"}: # READ | WRITE
             if len(command) != 3:
-                        print("Syntax error 9")
+                        print(f"SyntaxError: {command[0]} expects 2 parameters, got {len(command) - 1}\nLine {expression[0]}: '{line_string}'")
                         sys.exit(1)
             param1 = command[1].upper().strip(',')
             param2 = command[2].upper()
 
             if (not re.fullmatch(r"^(?:[0-9A-F]{2})$", param1)) or (not re.fullmatch(r"^(?:[0-9A-F]{4})$", param2)):
-                print("Syntax error")
-                sys.exit(1)
-            if "00" in {param1, param2}:
-                print("Syntax Error")
+                print(f"SyntaxError: Invalid hex\nLine{expression[0]}: '{line_string}'")
                 sys.exit(1)
             complete = complete + f"color: #{code}{int(param1, 16) - 1}{int(param2, 16) - 1};\n"
         
         elif code == "ZZ": # BLOCK
             if len(command) != 1:
-                print("Syntax error 10")
+                print(f"SyntaxError: {command[0]} expects 0 parameters, got {len(command) - 1}\nLine {expression[0]}: '{line_string}'")
                 sys.exit(1)
             complete = complete + f"color: #FFFFFF;\n{'}'}\n.block{block} {'{'}\n"
     
