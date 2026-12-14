@@ -31,7 +31,7 @@ def parse(file: pathlib.Path) -> list[list]:
             if opcodes[opcode][1] == 0:
                 if "1" in flags:
                     flag_1, flag_2 = flags
-                    from .ram import ram
+                    from ..lang.ram import ram
                     if flag_1 == "1":
                         param_1 = (ram.read, param_1)
                     if flag_2 == "1":

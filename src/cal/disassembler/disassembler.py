@@ -14,6 +14,8 @@ def disassemble(file, output):
                 line_string = line[0].upper()
             
             for index, param in enumerate(line[1:]):
+                if isinstance(param, tuple):
+                    param = f"[{param[1]}]"
                 if index + 1 == len(line[1:]):
                     line_string = f"{line_string} {param}"
                 else:
