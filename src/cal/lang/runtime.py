@@ -148,10 +148,10 @@ class computer():
         offset = 0
         string = ""
         while amount > 0:
-            string += f"{ram.read(int(a[0], 16) + offset):02X}"
+            string += f"{ram.read(int(a[0], 16) + offset):02X} "
             amount -= 1
             offset += 1
-        print(string, end="")
+        print(string)
 
     def JMP(self, a): # Jump to block <0>, line <1>
         self.block = int(a[0], 16)
@@ -194,7 +194,8 @@ class computer():
             block, line = self.stack.pop(-1)
             self.JMP([block, str(int(line) + 1)])
         else:
-            self.JMP(['0', '0'])
+            import sys
+            sys.exit()
     
     def write(self, a): # !TYPE 1 OPERATION! Write <0> to memory address <1><2>
         from .disk import disk

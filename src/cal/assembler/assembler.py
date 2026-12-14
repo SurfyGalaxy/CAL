@@ -3,8 +3,11 @@ import re
 import sys
 from importlib import resources
 from pathlib import Path
+from io import StringIO
 
 from dotenv import dotenv_values
+
+from .linker import Linker
 
 def verify_hex(string: str, double_length: bool = False) -> bool:
     if not double_length:
@@ -12,18 +15,26 @@ def verify_hex(string: str, double_length: bool = False) -> bool:
     else:
         return bool(re.fullmatch(r"^(?:\[[0-9A-F]{4}\]|[0-9A-F]{4})$", string))
 
-def assemble(file: Path, output: Path) -> Path:
-    lines = sorted(dotenv_values(file).items(), key=lambda item: int(item[0]))
+def assemble(file: Path | str, output: Path | None, offset: int = 0):
+    if isinstance(file, str):
+        lines = sorted(dotenv_values(stream=StringIO(file)).items(), key=lambda item: int(item[0]))
+    else:
+        lines = sorted(dotenv_values(file).items(), key=lambda item: int(item[0]))
 
-    if not Path(resources.files(__package__).joinpath("opcodes.json")).is_file():
-        from . import error
-        error.traceback(error.INTERNALMISSING)
+        if not Path(resources.files(__package__).joinpath("opcodes.json")).is_file():
+            from . import error
+            error.traceback(error.INTERNALMISSING)
     with open(resources.files(__package__).joinpath("opcodes.json")) as f:
         opcodes = json.load(f)
     
     complete = ""
-    block = 1
+    to_link = []
+    to_link_names = []
+    to_run = []
+    block = 1 + offset
+    line = 0
     for expression in lines:
+        line += 1
         line_string = f"{expression[0]}={expression[1]}"
         command = expression[1].split(" ")
         if expression[1] == '': # because envs can do this for some reason
@@ -40,7 +51,7 @@ def assemble(file: Path, output: Path) -> Path:
                         sys.exit(1)
                     flags = ""
                     params = ""
-                    for param in command[1:]:
+                    for index, param in enumerate(command[1:]):
                         param = param.upper().strip(',')
                         if not verify_hex(param):
                             print(f"SyntaxError: Invalid hex\nLine{expression[0]}: '{line_string}'")
@@ -49,6 +60,9 @@ def assemble(file: Path, output: Path) -> Path:
                             flags = flags + '1'
                             params = params + param[1:-1]
                             continue
+                        if index == 0:
+                            if 'J' in command[0].upper() or command[0] == "CALL": # Because JMP offsets are a pain
+                                param = f"{(int(param, 16) - 0):02X}"
                         flags = flags + '0'
                         params = params + param
                     complete = complete + f"color: #{code}{flags}{params};\n"
@@ -84,14 +98,52 @@ def assemble(file: Path, output: Path) -> Path:
                 sys.exit(1)
             complete = complete + f"color: #{code}{param1}{param2};\n"
         
-        elif code == "ZZ": # BLOCK
+        elif code == "BLOCK": 
             if len(command) != 1:
                 print(f"SyntaxError: {command[0]} expects 0 parameters, got {len(command) - 1}\nLine {expression[0]}: '{line_string}'")
                 sys.exit(1)
             complete = complete + f"color: #FFFFFF;\n{'}'}\n.block{block} {'{'}\n"
             block += 1
+        
+        elif code == "INCLUDE": 
+            if len(command) != 2:
+                print(f"SyntaxError: {command[0]} expects 1 parameter, got {len(command) - 1}\nLine {expression[0]}: '{line_string}'")
+                sys.exit(1)
+            if not Path(command[1]).is_file():
+                print(f"FileNotFoundError: INCLUDE '{command[1]}' not found\nLine {expression[0]}: '{line_string}'")
+                sys.exit(1)
+            to_link.append(command[1])
+            to_link_names.append(Path(command[1]).stem)
+        
+        elif code == "RUN":
+            if len(command) != 3:
+                print(f"SyntaxError: {command[0]} expects 2 parameters, got {len(command) - 1}\nLine {expression[0]}: '{line_string}'")
+                sys.exit(1)
+            module = command[1].strip(',')
+            if module not in to_link_names:
+                print(f"ModuleNotFound: Module '{module}' not found\nLine {expression[0]}: '{line_string}'")
+            to_run.append((module, command[2]))
+            complete = f"{complete}RUN\n"
     
-    complete = f".block0 {'{'}\n{complete}color: #FFFFFF;\n{'}'}"
-
+    complete = f".block{offset} {'{'}\n{complete}color: #FFFFFF;\n{'}'}"
+    
+    linker = Linker(block, line)
+    for module in to_link:
+        a = linker.link(Path(module))
+        if not a:
+            continue
+        string, total_length, new_length = a
+        complete = f"{complete}\n{assemble(string, None, total_length - new_length)}"
+    
+    replacements = []
+    for call in to_run:
+        replacements.append(f"color: #0E00{linker.run(call[0], call[1]):02X}00;")
+    complete = complete.split('\n')
+    for index, line in enumerate(complete):
+        if line == "RUN":
+            complete[index] = replacements.pop(0)
+    complete = '\n'.join(complete)
+    if output is None:
+        return complete
     with open(output, 'w') as f:
         f.write(complete)

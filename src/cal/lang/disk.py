@@ -8,8 +8,8 @@ class Disk:
     
     def reload_cache(self):
         from pathlib import Path
-        from . import helper
-        from . import converter
+        from ..common import helper
+        from ..common import converter
         if not Path("disk.css").is_file():
             Path("disk.css").write_text(".data {\n}", encoding="utf-8")
         positions = converter.load_css(Path("disk.css"))
@@ -29,7 +29,7 @@ class Disk:
     
     def write_to_disk(self):
         from pathlib import Path
-        from . import helper
+        from ..common import helper
         string_codes = self.template_top
         for address, value in self.contents.items():
             string_codes = string_codes + f"   color: #{address:04X}{value:02X}00;\n"

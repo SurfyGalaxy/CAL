@@ -3,4 +3,5 @@
 - Use only a single `opcodes.json`
 - Debugger
 - Better Tracebacks (search .env for the actual line?)
-- a linker
+- a MMU (0x00AA refers to 0xAA__'s ownership + no program can write 0x0000-0xFF)
+- package manager?
