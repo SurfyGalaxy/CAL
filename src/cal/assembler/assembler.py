@@ -68,7 +68,7 @@ def assemble(file: Path, output: Path) -> Path:
                 print(f"SyntaxError: Invalid hex\nLine{expression[0]}: '{line_string}'")
                 sys.exit(1)
             if '[' in param:
-                complete = complete + f"color: #0010{param}00;\n"
+                complete = complete + f"color: #0010{param[1:-1]}00;\n"
             else:
                 complete = complete + f"color: #0000{param}00;\n"
         

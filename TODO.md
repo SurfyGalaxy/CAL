@@ -3,3 +3,4 @@
 - Use only a single `opcodes.json`
 - Debugger
 - Better Tracebacks (search .env for the actual line?)
+- a linker
