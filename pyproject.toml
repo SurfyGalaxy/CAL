@@ -11,7 +11,9 @@ requires-python = ">=3.9"
 where = ["src"]
 
 [tool.setuptools.package-data]
-"cal.lang" = ["opcodes.json"]
+"cal.common" = ["opcodes.json"]
+"cal.assembler" = ["opcodes.json"]
+"cal.disassembler" = ["opcodes.json"]
 
 [project.scripts]
 cal-lang = "cal.cli:main"
