@@ -10,7 +10,17 @@ from dotenv import dotenv_values
 from .linker import Linker
 
 def verify_hex(string: str) -> bool:
-    return bool(re.fullmatch(r"^(?:\[[0-9A-F]{2}\]|[0-9A-F]{2}|(?:\[\[[0-9A-F]{2}\]\]))$", string))
+    brackets = 0
+    for char in string:
+        if char == '[':
+            brackets += 1
+        elif char == ']':
+            brackets -= 1
+        elif not bool(re.fullmatch(r"[0-9A-F]", char)):
+            return False
+    if brackets == 0:
+        return True
+    return False
 
 def assemble(file: Path | str, output: Path | None, offset: int = 0):
     if isinstance(file, str):
@@ -42,73 +52,60 @@ def assemble(file: Path | str, output: Path | None, offset: int = 0):
             sys.exit(1)
 
         code = opcodes[command[0].upper()]
-        if re.fullmatch(r"^(?:0[1-9A-E])$", code.upper()): # 2 params
-                    if len(command) != 3:
-                        print(f"SyntaxError: {command[0]} expects 2 parameters, got {len(command) - 1}\nLine {expression[0]}: '{line_string}'")
-                        sys.exit(1)
-                    flags = ""
-                    params = ""
-                    for index, param in enumerate(command[1:]):
-                        param = param.upper().strip(',')
-                        if not verify_hex(param):
-                            print(f"SyntaxError: Invalid hex\nLine{expression[0]}: '{line_string}'")
-                            sys.exit(1)
-                        if '[' in param:
-                            if len(param) == 4:
-                                flags = flags + '1'
-                                params = params + param[1:-1]
-                                continue
-                            else:
-                                flags = flags + '2'
-                                params = params + param[2:-2]
-                                print(params)
-                                continue
-                        if index == 0:
-                            if 'J' in command[0].upper() or command[0] == "CALL": # Because JMP offsets are a pain
-                                param = f"{(int(param, 16) - 0):02X}"
-                        flags = flags + '0'
-                        params = params + param
-                    complete = complete + f"color: #{code}{flags}{params};\n"
+        if re.fullmatch(r"^(?!(?:00|0F)$)[0-9A-F]{2}$", code.upper()): # 2 params
+            if len(command) != 3:
+                print(f"SyntaxError: {command[0]} expects 2 parameters, got {len(command) - 1}\nLine {expression[0]}: '{line_string}'")
+                sys.exit(1)
+            flags = ""
+            params = []
+            extended = False
+            for index, param in enumerate(command[1:]):
+                param = param.upper().strip(',')
+                param_data = param.strip("[]")
+                if not verify_hex(param):
+                    print(f"SyntaxError: Invalid hex\nLine{expression[0]}: '{line_string}'")
+                    sys.exit(1)
+                flags = f"{flags}{(len(param) - len(param_data)) // 2}"
+                if len(param_data) > 2:
+                    extended = True
+                params.append(param_data)
+            for index, param in enumerate(params):
+                if extended:
+                    params[index] = f"{int(param, 16):08X}"
+                    continue
+                params[index] = f"{int(param, 16):02X}"
+            params = ''.join(params)
+            if extended:
+                complete = f"{complete}66{code}{flags}{params}"
+            else:
+                complete = f"{complete}{code}{flags}{params}"
 
         elif code.upper() == "0F": # RET
             if len(command) != 1:
                         print(f"SyntaxError: {command[0]} expects 0 parameters, got {len(command) - 1}\nLine {expression[0]}: '{line_string}'")
                         sys.exit(1)
-            complete = complete + f"color: #0F000000;\n"
+            complete = f"{complete}0F"
 
         elif code == "00": # EXIT
             if len(command) != 2:
                         print(f"SyntaxError: {command[0]} expects 1 parameter, got {len(command) - 1}\nLine {expression[0]}: '{line_string}'")
                         sys.exit(1)
             param = command[1].upper()
+            param_data = param.strip("[]")
             if not verify_hex(param):
                 print(f"SyntaxError: Invalid hex\nLine{expression[0]}: '{line_string}'")
                 sys.exit(1)
-            if '[' in param:
-                if len(param) == 4: # [XX]
-                    complete = complete + f"color: #0010{param[1:-1]}00;\n"
-                else: # [[XX]]
-                    complete = complete + f"color: #0020{param[2:-2]}00;\n"
+            flags = f"{(len(param) - len(param_data)) // 2}0"
+            if len(param_data) > 2:
+                complete = f"{complete}6600{flags}{param_data}"
             else:
-                complete = complete + f"color: #0000{param}00;\n"
-        
-        elif code in {"10", "11"}: # READ | WRITE
-            if len(command) != 3:
-                        print(f"SyntaxError: {command[0]} expects 2 parameters, got {len(command) - 1}\nLine {expression[0]}: '{line_string}'")
-                        sys.exit(1)
-            param1 = command[1].upper().strip(',')
-            param2 = command[2].upper()
-
-            if (not re.fullmatch(r"^(?:[0-9A-F]{2})$", param1)) or (not re.fullmatch(r"^(?:[0-9A-F]{4})$", param2)):
-                print(f"SyntaxError: Invalid hex\nLine{expression[0]}: '{line_string}'")
-                sys.exit(1)
-            complete = complete + f"color: #{code}{param1}{param2};\n"
+                complete = f"{complete}00{flags}{param_data}"
         
         elif code == "BLOCK": 
             if len(command) != 1:
                 print(f"SyntaxError: {command[0]} expects 0 parameters, got {len(command) - 1}\nLine {expression[0]}: '{line_string}'")
                 sys.exit(1)
-            complete = complete + f"color: #FFFFFF;\n{'}'}\n.block{block} {'{'}\n"
+            complete = f"{complete}FF"
             block += 1
         
         elif code == "INCLUDE": 
@@ -129,9 +126,35 @@ def assemble(file: Path | str, output: Path | None, offset: int = 0):
             if module not in to_link_names:
                 print(f"ModuleNotFound: Module '{module}' not found\nLine {expression[0]}: '{line_string}'")
             to_run.append((module, command[2]))
-            complete = f"{complete}RUN\n"
+            complete = f"{complete}RU\n"
     
-    complete = f".block{offset} {'{'}\n{complete}color: #FFFFFF;\n{'}'}"
+    if len(complete) % 8 > 0:
+        error = 4 - (len(complete) % 8 // 2)
+        complete += "90" * error
+    print(complete)
+    complete_blocks = [complete[i : i + 8] for i in range(0, len(complete), 8)]
+    complete = '.block0 {'
+    func = 1
+    for block in complete_blocks:
+        byte = [block[i : i + 2] for i in range(0, len(block), 2)]
+        color = ''
+        end = False
+        for index, part in enumerate(byte):
+            if part == "FF":
+                color = color + "90" * (4 - index)
+                end = True
+            else:
+                color = f"{color}{part}"
+        if end:
+            if color == "90909090":
+                complete += f"\ncolor: #FFFFFFFF;{'}'}\n.block{func} {'{'}"
+            else:
+                complete += f"\ncolor: #{color};\ncolor: #FFFFFF;\n{'}'}\n.block{func} {'{'}"
+            func += 1
+        else:
+            complete += f"\ncolor: #{color};"
+    complete += "\ncolor: #FFFFFF;\n}"
+
     
     linker = Linker(block, line)
     for module in to_link:
@@ -146,11 +169,10 @@ def assemble(file: Path | str, output: Path | None, offset: int = 0):
         replacements.append(f"color: #0E00{linker.run(call[0], call[1]):02X}00;")
     complete = complete.split('\n')
     for index, line in enumerate(complete):
-        if line == "RUN":
+        if line == "RU":
             complete[index] = replacements.pop(0)
     complete = '\n'.join(complete)
     if output is None:
         return complete
     with open(output, 'w') as f:
-        print("AA")
         f.write(complete)

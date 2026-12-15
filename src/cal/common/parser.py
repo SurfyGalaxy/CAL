@@ -44,7 +44,7 @@ def parse(file: pathlib.Path) -> list[list]:
                     print("InvalidOpcodeError: 0x66 used when already using 32 bit parameters")
                     exit(1)
                 bytes_size = 4
-            else:
+            elif byte != "90":
                 print(f"InvalidOpcodeError: Unknown opcode 0x{byte}\nByte {index}")
                 exit(1)
         elif mode == "flags":
