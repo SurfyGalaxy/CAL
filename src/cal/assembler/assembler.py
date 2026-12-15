@@ -7,7 +7,7 @@ from io import StringIO
 
 from dotenv import dotenv_values
 
-from .linker import Linker
+from . import linker
 
 def verify_hex(string: str) -> bool:
     brackets = 0
@@ -126,15 +126,32 @@ def assemble(file: Path | str, output: Path | None, offset: int = 0):
             if module not in to_link_names:
                 print(f"ModuleNotFound: Module '{module}' not found\nLine {expression[0]}: '{line_string}'")
             to_run.append((module, command[2]))
-            complete = f"{complete}RU\n"
-    
+            complete = f"{complete}660E00RR00000000"
+
+    module_strings = []
+    modules = {}
+    for module in to_link:
+        if Path(module).stem in modules:
+            print(f"DualIncludeError: Module '{module}' included twice")
+        string = assemble(Path(module), None)
+        module_strings.append(string)
+        module_length = len(string.split("FF"))
+        modules[Path(module).stem] = module_length
+    fragments = complete.split("RR")
+    program_length = len(fragments)
+    program_tape = fragments[0]
+    for index, call in enumerate(to_run, start=1):
+        program_tape += f"{modules[call[0]] + int(call[1], 16):08X}{fragments[index]}"
+    complete = program_tape
+    for module in module_strings:
+        complete += f"FF{module}"
     if len(complete) % 8 > 0:
         error = 4 - (len(complete) % 8 // 2)
         complete += "90" * error
-    print(complete)
+    program_string = complete
     complete_blocks = [complete[i : i + 8] for i in range(0, len(complete), 8)]
-    complete = '.block0 {'
-    func = 1
+    complete = f".block{offset} {'{'}"
+    func = 1 + offset
     for block in complete_blocks:
         byte = [block[i : i + 2] for i in range(0, len(block), 2)]
         color = ''
@@ -154,25 +171,8 @@ def assemble(file: Path | str, output: Path | None, offset: int = 0):
         else:
             complete += f"\ncolor: #{color};"
     complete += "\ncolor: #FFFFFF;\n}"
-
     
-    linker = Linker(block, line)
-    for module in to_link:
-        a = linker.link(Path(module))
-        if not a:
-            continue
-        string, total_length, new_length = a
-        complete = f"{complete}\n{assemble(string, None, total_length - new_length)}"
-    
-    replacements = []
-    for call in to_run:
-        replacements.append(f"color: #0E00{linker.run(call[0], call[1]):02X}00;")
-    complete = complete.split('\n')
-    for index, line in enumerate(complete):
-        if line == "RU":
-            complete[index] = replacements.pop(0)
-    complete = '\n'.join(complete)
     if output is None:
-        return complete
+        return program_string
     with open(output, 'w') as f:
         f.write(complete)

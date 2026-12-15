@@ -39,6 +39,7 @@ def parse(file: pathlib.Path) -> list[list]:
                     lines.append(line)
             elif byte == "FF":
                 blocks.append(lines)
+                lines = []
             elif byte == "66":
                 if bytes_size == 4:
                     print("InvalidOpcodeError: 0x66 used when already using 32 bit parameters")

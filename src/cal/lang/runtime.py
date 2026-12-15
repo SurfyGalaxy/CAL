@@ -23,7 +23,7 @@ class computer():
             instruction = self.PROGRAM[self.block][self.line]
         except IndexError:
             import sys
-            print(f"InvalidJumpError: Jumped to a non-existent position B{self.block + 1}/L{self.line + 1}")
+            print(f"InvalidJumpError: Jumped to a non-existent position B{self.block}/L{self.line + 1}")
             sys.exit(1)
         params = []
         opcode = instruction.pop(0)
@@ -31,7 +31,7 @@ class computer():
             params.append(self.lookup(param))
         
         method = getattr(self, opcode)
-        self.past_position = f"B{self.block + 1}/L{self.block + 1}"
+        self.past_position = f"B{self.block}/L{self.line + 1}"
         method(params)
 
         try:
@@ -43,7 +43,7 @@ class computer():
                 sys.exit()
         except IndexError:
             import sys
-            print(f"InvalidJumpError: Jumped to a non-existent position B{self.block + 1}/L{self.line + 1}\nInstruction position: {self.past_position}")
+            print(f"InvalidJumpError: Jumped to a non-existent position B{self.block}/L{self.line + 1}\nInstruction position: {self.past_position}")
             sys.exit(1)
     
     def shutdown(self):
@@ -105,7 +105,7 @@ class computer():
     def DIV(self, a): # {<0>} /= <1>
         if int(a[1], 16) == 0:
             import sys
-            print(f"DivideByZeroError: Attempted division by zero\nInstruction position: B{self.block + 1}/L{self.line + 1}")
+            print(f"DivideByZeroError: Attempted division by zero\nInstruction position: B{self.block}/L{self.line + 1}")
             sys.exit(1)
 
         from .ram import ram
