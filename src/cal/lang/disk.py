@@ -1,8 +1,6 @@
 class Disk:
     def __init__(self):
         self.contents = {}
-        self.max_address = 0xFFFF
-        self.max_value = 0xFF
         self.template_top = ".data {\n"
         self.template_bottom = "   color: #000000;\n}"
     
@@ -13,16 +11,17 @@ class Disk:
         if not Path("disk.css").is_file():
             Path("disk.css").write_text(".data {\n}", encoding="utf-8")
         positions = converter.load_css(Path("disk.css"))
-        for data in positions[0]:
-            address = data[:4]
-            value = data[4:-2]
+        positions = [positions[i : i + 16] for i in range(0, len(positions), 16)]
+        for data in positions:
+            address = data[:-8]
+            value = data[8:]
             self.contents[int(address, 16)] = int(value, 16)
     
     def write(self, address, value):
         if value > 0:
             self.contents[address] = value
         elif address in self.contents:
-            del self.contents[address]
+            del self.contents[f"{address:08X}"]
 
     def read(self, address):
         return self.contents.get(address, 0x00)
@@ -32,7 +31,7 @@ class Disk:
         from ..common import helper
         string_codes = self.template_top
         for address, value in self.contents.items():
-            string_codes = string_codes + f"   color: #{address:04X}{value:02X}00;\n"
+            string_codes = string_codes + f"   color: #{address:08X};\n    color: #{value:08X};\n"
         complete = string_codes + self.template_bottom
         with open(Path("disk.css"), "w") as f:
             f.write(complete)

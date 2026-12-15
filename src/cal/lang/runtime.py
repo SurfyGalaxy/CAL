@@ -14,15 +14,10 @@ class computer():
         disk.reload_cache()
     
     def lookup(self, param):
+        from .ram import ram
         if isinstance(param, tuple):
-            a = len(param)
-            if a == 2:
-                return f"{param[0](int(param[1], 16)):02X}"
-            elif a == 3:
-                return f"{param[0](param[0](int(param[1], 16))):02X}"
-
+            return f"{ram.read(self.lookup(param[1])):02X}"
         return param
-    
     def step(self):
         try:
             instruction = self.PROGRAM[self.block][self.line]
@@ -30,19 +25,11 @@ class computer():
             import sys
             print(f"InvalidJumpError: Jumped to a non-existent position B{self.block + 1}/L{self.line + 1}")
             sys.exit(1)
-
-        if len(instruction) == 3:
-            opcode, param_1, param_2 = instruction
-            param_3 = None
-        else:
-            opcode, param_1, param_2, param_3 = instruction
-            
-        param_1 = self.lookup(param_1)
-        param_2 = self.lookup(param_2)
-        if param_3 is not None:
-            param_3 = self.lookup(param_3)
-
-        params = [param_1, param_2, param_3]
+        params = []
+        opcode = instruction.pop(0)
+        for param in instruction:
+            params.append(self.lookup(param))
+        
         method = getattr(self, opcode)
         self.past_position = f"B{self.block + 1}/L{self.block + 1}"
         method(params)
@@ -204,9 +191,9 @@ class computer():
     def write(self, a): # !TYPE 1 OPERATION! Write <0> to memory address <1><2>
         from .disk import disk
         from .ram import ram
-        disk.write(int(a[1] + a[2], 16), ram.read(int(a[0], 16)))
+        disk.write(int(a[1], 16), int(a[0], 16))
     
     def read(self, a): # !TYPE 1 OPERATION! Basically MOV <0>, <1><2>
         from .disk import disk
         from .ram import ram
-        ram.write(int(a[0], 16), disk.read(int(a[1] + a[2], 16)))
+        ram.write(int(a[0], 16), disk.read(int(a[1], 16)))

@@ -1,20 +1,92 @@
 {
-    "00": ["exit", 0],
-    "01": ["MOV", 0],
-    "02": ["ADD", 0],
-    "03": ["SUB", 0],
-    "04": ["MUL", 0],
-    "05": ["DIV", 0],
-    "06": ["print_", 0],
-    "07": ["printf", 0],
-    "08": ["JMP", 0],
-    "09": ["JNZ", 0],
-    "0A": ["JZ", 0],
-    "0B": ["JA", 0],
-    "0C": ["JB", 0],
-    "0D": ["CMP", 0],
-    "0E": ["CALL", 0],
-    "0F": ["RET", 0],
-    "10": ["write", 1],
-    "11": ["read", 1]
+    "00": {
+        "word": "EXIT",
+        "function": "exit",
+        "length": 1
+    },
+    "01": {
+        "word": "MOV",
+        "function": "MOV",
+        "length": 2
+    },
+    "02": {
+        "word": "ADD",
+        "function": "ADD",
+        "length": 2
+    },
+    "03": {
+        "word": "SUB",
+        "function": "SUB",
+        "length": 2
+    },
+    "04": {
+        "word": "MUL",
+        "function": "MUL",
+        "length": 2
+    },
+    "05": {
+        "word": "DIV",
+        "function": "DIV",
+        "length": 2
+    },
+    "06": {
+        "word": "PRINT",
+        "function": "print_",
+        "length": 2
+    },
+    "07": {
+        "word": "PRINTF",
+        "function": "printf",
+        "length": 2
+    },
+    "08": {
+        "word": "JMP",
+        "function": "JMP",
+        "length": 2
+    },
+    "09": {
+        "word": "JNZ",
+        "function": "JNZ",
+        "length": 2
+    },
+    "0A": {
+        "word": "JZ",
+        "function": "JZ",
+        "length": 2
+    },
+    "0B": {
+        "word": "JA",
+        "function": "JA",
+        "length": 2
+    },
+    "0C": {
+        "word": "JB",
+        "function": "JB",
+        "length": 2
+    },
+    "0D": {
+        "word": "CMP",
+        "function": "CMP",
+        "length": 2
+    },
+    "0E": {
+        "word": "CALL",
+        "function": "CALL",
+        "length": 2
+    },
+    "0F": {
+        "word": "RET",
+        "function": "RET",
+        "length": 0
+    },
+    "10": {
+        "word": "WRITE",
+        "function": "write",
+        "length": 2
+    },
+    "11": {
+        "word": "READ",
+        "function": "read",
+        "length": 2
+    }
 }

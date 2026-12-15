@@ -28,4 +28,7 @@ def load_css(file: Path) -> dict:
         else:
             complete_colours.append([])
 
-    return complete_colours
+    result = ''
+    for block in complete_colours:
+        result = f"{result}{''.join(block)}FF"
+    return result[:-2]

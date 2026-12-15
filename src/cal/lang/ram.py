@@ -1,8 +1,6 @@
 class Ram:
     def __init__(self):
         self.contents = {}
-        self.max_address = 0xFF
-        self.max_value = 0xFF
     
     def write(self, address, value):
         if value > 0:

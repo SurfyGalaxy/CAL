@@ -2,50 +2,73 @@ def parse(file: pathlib.Path) -> list[list]:
     from pathlib import Path
     from importlib import resources
     import json
+    from sys import exit
     
     from . import converter
     from . import helper
+    from ..lang.ram import ram
 
     if not Path(resources.files(__package__).joinpath("opcodes.json")).is_file():
         import sys
         print(f"MissingResourceError: Internal file 'opcodes.json' not found")
     with open(resources.files(__package__).joinpath("opcodes.json")) as f:
-        opcodes = json.load(f)
+        OPCODES = json.load(f)
 
     data = converter.load_css(file)
-    functions = []
-    for func_index, func in enumerate(data):
-        if len(func) == 0:
-            continue
-        codes = []
-        for code_index, code in enumerate(func):
-            opcode = code[:2]
-            flags = code[2:4]
-            param_1 = code[4:6]
-            param_2 = code[-2:]
-            if opcode not in opcodes:
-                import sys
-                print(f"InvalidOpcodeError: Unknown opcode 0x{opcode}\nInstruction Position: B{len(functions) + 1}/L{len(codes) + 1}")
-                sys.exit(1)
-            done_code = [opcodes[opcode][0]]
-            if opcodes[opcode][1] == 0:
-                if int(flags, 16) > 0:
-                    flag_1, flag_2 = flags
-                    from ..lang.ram import ram
+    data = [data[i : i + 2] for i in range(0, len(data), 2)]
 
-                    if '1' in flags:
-                        if flag_1 == "1":
-                            param_1 = (ram.read, param_1)
-                        if flag_2 == "1":
-                            param_2 = (ram.read, param_2)
-                    if '2' in flags:
-                        if flag_1 == '2':
-                            param_1 = (ram.read, param_1, None)
-                        if flag_2 == '2':
-                            param_2 = (ram.read, param_2, None)
-                done_code.extend([param_1, param_2])
-            else: # Flags is a param
-                done_code.extend([flags, param_1, param_2])
-            codes.append(done_code)
-        functions.append(codes)
-    return functions
+    mode = "opcode"
+    bytes_read = 0
+    params_read = 0
+    bytes_size = 1
+
+    blocks = []
+    lines = []
+    flags = []
+    params = []
+    current_param = ''
+    for index, byte in enumerate(data):
+        if mode == "opcode":
+            if byte in OPCODES:
+                line = [OPCODES[byte]["function"]]
+                length = OPCODES[byte]["length"]
+                if length > 0:
+                    mode = "flags"
+                else:
+                    bytes_size = 1
+                    lines.append(line)
+            elif byte == "FF":
+                blocks.append(lines)
+            elif byte == "66":
+                if bytes_size == 4:
+                    print("InvalidOpcodeError: 0x66 used when already using 32 bit parameters")
+                    exit(1)
+                bytes_size = 4
+            else:
+                print(f"InvalidOpcodeError: Unknown opcode 0x{byte}\nByte {index}")
+                exit(1)
+        elif mode == "flags":
+            nibble1, nibble2 = byte
+            if len(flags) + 2 > length: # Only needed 1
+                flags.append(nibble1)
+            else:
+                flags.extend([nibble1, nibble2])
+            if len(flags) == length:
+                mode = "params"
+        elif mode == "params":
+            current_param = f"{current_param}{byte}"
+            if len(current_param) == bytes_size * 2:
+                redirection = int(flags.pop(0), 16)
+                while redirection > 0:
+                    current_param = (ram.read, current_param)
+                    redirection -= 1
+                params.append(current_param)
+                current_param = ''
+            if len(params) == length:
+                line.extend(params)
+                params = []
+                lines.append(line)
+                bytes_size = 1
+                mode = "opcode"
+    blocks.append(lines)
+    return blocks
