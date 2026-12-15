@@ -2,6 +2,6 @@
 - Bitwise Ops
 - Use only a single `opcodes.json`
 - Debugger
-- Better Tracebacks (search .env for the actual line?)
-- a MMU (0x00AA refers to 0xAA__'s ownership + no program can write 0x0000-0xFF)
-- package manager?
+- use FAT32 (written in CAL ASM)
+- use variable width instructions (32-bit disk, 16-bit RAM)
+- double dereference because that's kinda important
