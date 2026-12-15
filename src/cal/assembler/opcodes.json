@@ -24,5 +24,11 @@
     "READ": "11",
     "BLOCK": "BLOCK",
     "INCLUDE": "INCLUDE",
-    "RUN": "RUN"
+    "RUN": "RUN",
+    "AND": "12",
+    "OR": "13",
+    "XOR": "14",
+    "NOT": "15",
+    "SHL": "16",
+    "SHR": "17"
 }

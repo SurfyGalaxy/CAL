@@ -52,41 +52,14 @@ def assemble(file: Path | str, output: Path | None, offset: int = 0):
             sys.exit(1)
 
         code = opcodes[command[0].upper()]
-        if re.fullmatch(r"^(?!(?:00|0F)$)[0-9A-F]{2}$", code.upper()): # 2 params
-            if len(command) != 3:
-                print(f"SyntaxError: {command[0]} expects 2 parameters, got {len(command) - 1}\nLine {expression[0]}: '{line_string}'")
-                sys.exit(1)
-            flags = ""
-            params = []
-            extended = False
-            for index, param in enumerate(command[1:]):
-                param = param.upper().strip(',')
-                param_data = param.strip("[]")
-                if not verify_hex(param):
-                    print(f"SyntaxError: Invalid hex\nLine{expression[0]}: '{line_string}'")
-                    sys.exit(1)
-                flags = f"{flags}{(len(param) - len(param_data)) // 2}"
-                if len(param_data) > 2:
-                    extended = True
-                params.append(param_data)
-            for index, param in enumerate(params):
-                if extended:
-                    params[index] = f"{int(param, 16):08X}"
-                    continue
-                params[index] = f"{int(param, 16):02X}"
-            params = ''.join(params)
-            if extended:
-                complete = f"{complete}66{code}{flags}{params}"
-            else:
-                complete = f"{complete}{code}{flags}{params}"
 
-        elif code.upper() == "0F": # RET
+        if code.upper() == "0F": # RET
             if len(command) != 1:
                         print(f"SyntaxError: {command[0]} expects 0 parameters, got {len(command) - 1}\nLine {expression[0]}: '{line_string}'")
                         sys.exit(1)
             complete = f"{complete}0F"
 
-        elif code == "00": # EXIT
+        elif code in ("00", "15"): # EXIT, NOT
             if len(command) != 2:
                         print(f"SyntaxError: {command[0]} expects 1 parameter, got {len(command) - 1}\nLine {expression[0]}: '{line_string}'")
                         sys.exit(1)
@@ -97,9 +70,9 @@ def assemble(file: Path | str, output: Path | None, offset: int = 0):
                 sys.exit(1)
             flags = f"{(len(param) - len(param_data)) // 2}0"
             if len(param_data) > 2:
-                complete = f"{complete}6600{flags}{param_data}"
+                complete = f"{complete}66{code}{flags}{param_data}"
             else:
-                complete = f"{complete}00{flags}{param_data}"
+                complete = f"{complete}{code}{flags}{param_data}"
         
         elif code == "BLOCK": 
             if len(command) != 1:
@@ -127,6 +100,36 @@ def assemble(file: Path | str, output: Path | None, offset: int = 0):
                 print(f"ModuleNotFound: Module '{module}' not found\nLine {expression[0]}: '{line_string}'")
             to_run.append((module, command[2]))
             complete = f"{complete}660E00RR00000000"
+
+        
+        elif re.fullmatch(r"^[0-9A-F]{2}$", code.upper()): # 2 params
+            if len(command) != 3:
+                print(f"SyntaxError: {command[0]} expects 2 parameters, got {len(command) - 1}\nLine {expression[0]}: '{line_string}'")
+                sys.exit(1)
+            flags = ""
+            params = []
+            extended = False
+            for index, param in enumerate(command[1:]):
+                param = param.upper().strip(',')
+                param_data = param.strip("[]")
+                if not verify_hex(param):
+                    print(f"SyntaxError: Invalid hex\nLine{expression[0]}: '{line_string}'")
+                    sys.exit(1)
+                flags = f"{flags}{(len(param) - len(param_data)) // 2}"
+                if len(param_data) > 2:
+                    extended = True
+                params.append(param_data)
+            for index, param in enumerate(params):
+                if extended:
+                    params[index] = f"{int(param, 16):08X}"
+                    continue
+                params[index] = f"{int(param, 16):02X}"
+            params = ''.join(params)
+            if extended:
+                complete = f"{complete}66{code}{flags}{params}"
+            else:
+                complete = f"{complete}{code}{flags}{params}"
+
 
     module_strings = []
     modules = {}

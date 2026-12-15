@@ -1,6 +1,4 @@
 - Labels
-- Bitwise Ops
 - Use only a single `opcodes.json`
 - Debugger
 - use FAT32 (written in CAL ASM)
-- use variable width instructions (32-bit disk, 16-bit RAM)

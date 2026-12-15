@@ -88,5 +88,35 @@
         "word": "READ",
         "function": "read",
         "length": 2
+    },
+    "12": {
+        "word": "AND",
+        "function": "ADD",
+        "length": 2
+    },
+    "13": {
+        "word": "OR",
+        "function": "OR",
+        "length": 2
+    },
+    "14": {
+        "word": "XOR",
+        "function": "XOR",
+        "length": 2
+    },
+    "15": {
+        "word": "NOT",
+        "function": "NOT",
+        "length": 2
+    },
+    "16": {
+        "word": "SLL",
+        "function": "SLL",
+        "length": 2
+    },
+    "17": {
+        "word": "SLR",
+        "function": "SLR",
+        "length": 2
     }
 }

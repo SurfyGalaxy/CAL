@@ -62,13 +62,13 @@ class computer():
     def ADD(self, a): # {<0>} += <1>
         from .ram import ram
         result = ram.read(int(a[0], 16)) + int(a[1], 16)
-        if result > 0xFF:
+        if result > 0xFFFFFFFF:
             self.CF = True
         else:
             self.CF = False
         
-        result = result & 0xFF
-        if result == 0x00:
+        result = result & 0xFFFFFFFF
+        if result == 0x00000000:
             self.ZF = True
         else:
             self.ZF = False
@@ -80,8 +80,8 @@ class computer():
        
         self.CF = ram.read(int(a[0], 16)) < int(a[1], 16)
         
-        result = result & 0xFF
-        if result == 0x00:
+        result = result & 0xFFFFFFFF
+        if result == 0x00000000:
             self.ZF = True
         else:
             self.ZF = False
@@ -90,13 +90,13 @@ class computer():
     def MUL(self, a): # {<0>} *= <1>
         from .ram import ram
         result = ram.read(int(a[0], 16)) * int(a[1], 16)
-        if result > 0xFF:
+        if result > 0xFFFFFFFF:
             self.CF = True
         else:
             self.CF = False
         
-        result = result & 0xFF
-        if result == 0x00:
+        result = result & 0xFFFFFFFF
+        if result == 0x00000000:
             self.ZF = True
         else:
             self.ZF = False
@@ -110,13 +110,13 @@ class computer():
 
         from .ram import ram
         result = ram.read(int(a[0], 16)) // int(a[1], 16)
-        if result > 0xFF:
+        if result > 0xFFFFFFFF:
             self.CF = True
         else:
             self.CF = False
         
-        result = result & 0xFF
-        if result == 0x00:
+        result = result & 0xFFFFFFFF
+        if result == 0x00000000:
             self.ZF = True
         else:
             self.ZF = False
@@ -170,8 +170,8 @@ class computer():
 
         self.CF = ram.read(int(a[0], 16)) < int(a[1], 16)
         
-        result = result & 0xFF
-        if result == 0x00:
+        result = result & 0xFFFFFFFF
+        if result == 0x00000000:
             self.ZF = True
         else:
             self.ZF = False
@@ -197,3 +197,74 @@ class computer():
         from .disk import disk
         from .ram import ram
         ram.write(int(a[0], 16), disk.read(int(a[1], 16)))
+
+    def AND(self, a):
+        from .ram import ram
+        result = ram.read(int(a[0], 16)) & int(a[1], 16)
+
+        self.CF = False
+        
+        result = result & 0xFFFFFFFF
+        if result == 0x00000000:
+            self.ZF = True
+        else:
+            self.ZF = False
+        ram.write(int(a[0], 16), result)
+
+    def OR(self, a):
+        from .ram import ram
+        result = ram.read(int(a[0], 16)) | int(a[1], 16)
+
+        self.CF = False
+        
+        result = result & 0xFFFFFFFF
+        if result == 0x00000000:
+            self.ZF = True
+        else:
+            self.ZF = False
+        ram.write(int(a[0], 16), result)
+    
+    def XOR(self, a):
+        from .ram import ram
+        result = ram.read(int(a[0], 16)) ^ int(a[1], 16)
+
+        self.CF = False
+        
+        result = result & 0xFFFFFFFF
+        if result == 0x00000000:
+            self.ZF = True
+        else:
+            self.ZF = False
+        ram.write(int(a[0], 16), result)
+    
+    def NOT(self, a):
+        from .ram import ram
+        result = ~ram.read(int(a[0], 16))
+        result = result & 0xFFFFFFFF
+        ram.write(int(a[0], 16), result)
+    
+    def SHL(self, a):
+        from .ram import ram
+        result = ram.read(int(a[0], 16)) << int(a[1], 16)
+
+        self.CF = bool(ram.read(int(a[0], 16)) >> (32 - int(a[1], 16)) & 1)
+        
+        result = result & 0xFFFFFFFF
+        if result == 0x00000000:
+            self.ZF = True
+        else:
+            self.ZF = False
+        ram.write(int(a[0], 16), result)
+
+    def SHR(self, a):
+        from .ram import ram
+        result = (ram.read(int(a[0], 16)) & 0xFFFFFFFF) >> int(a[1], 16)
+
+        self.CF = bool((ram.read(int(a[0], 16)) >> (int(a[1], 16) - 1)) & 1)
+        
+        result = result & 0xFFFFFFFF
+        if result == 0x00000000:
+            self.ZF = True
+        else:
+            self.ZF = False
+        ram.write(int(a[0], 16), result)
