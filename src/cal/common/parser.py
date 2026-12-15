@@ -29,13 +29,20 @@ def parse(file: pathlib.Path) -> list[list]:
                 sys.exit(1)
             done_code = [opcodes[opcode][0]]
             if opcodes[opcode][1] == 0:
-                if "1" in flags:
+                if int(flags, 16) > 0:
                     flag_1, flag_2 = flags
                     from ..lang.ram import ram
-                    if flag_1 == "1":
-                        param_1 = (ram.read, param_1)
-                    if flag_2 == "1":
-                        param_2 = (ram.read, param_2)
+
+                    if '1' in flags:
+                        if flag_1 == "1":
+                            param_1 = (ram.read, param_1)
+                        if flag_2 == "1":
+                            param_2 = (ram.read, param_2)
+                    if '2' in flags:
+                        if flag_1 == '2':
+                            param_1 = (ram.read, param_1, None)
+                        if flag_2 == '2':
+                            param_2 = (ram.read, param_2, None)
                 done_code.extend([param_1, param_2])
             else: # Flags is a param
                 done_code.extend([flags, param_1, param_2])

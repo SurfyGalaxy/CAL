@@ -9,11 +9,8 @@ from dotenv import dotenv_values
 
 from .linker import Linker
 
-def verify_hex(string: str, double_length: bool = False) -> bool:
-    if not double_length:
-        return bool(re.fullmatch(r"^(?:\[[0-9A-F]{2}\]|[0-9A-F]{2})$", string))
-    else:
-        return bool(re.fullmatch(r"^(?:\[[0-9A-F]{4}\]|[0-9A-F]{4})$", string))
+def verify_hex(string: str) -> bool:
+    return bool(re.fullmatch(r"^(?:\[[0-9A-F]{2}\]|[0-9A-F]{2}|(?:\[\[[0-9A-F]{2}\]\]))$", string))
 
 def assemble(file: Path | str, output: Path | None, offset: int = 0):
     if isinstance(file, str):
@@ -57,9 +54,15 @@ def assemble(file: Path | str, output: Path | None, offset: int = 0):
                             print(f"SyntaxError: Invalid hex\nLine{expression[0]}: '{line_string}'")
                             sys.exit(1)
                         if '[' in param:
-                            flags = flags + '1'
-                            params = params + param[1:-1]
-                            continue
+                            if len(param) == 4:
+                                flags = flags + '1'
+                                params = params + param[1:-1]
+                                continue
+                            else:
+                                flags = flags + '2'
+                                params = params + param[2:-2]
+                                print(params)
+                                continue
                         if index == 0:
                             if 'J' in command[0].upper() or command[0] == "CALL": # Because JMP offsets are a pain
                                 param = f"{(int(param, 16) - 0):02X}"
@@ -82,7 +85,10 @@ def assemble(file: Path | str, output: Path | None, offset: int = 0):
                 print(f"SyntaxError: Invalid hex\nLine{expression[0]}: '{line_string}'")
                 sys.exit(1)
             if '[' in param:
-                complete = complete + f"color: #0010{param[1:-1]}00;\n"
+                if len(param) == 4: # [XX]
+                    complete = complete + f"color: #0010{param[1:-1]}00;\n"
+                else: # [[XX]]
+                    complete = complete + f"color: #0020{param[2:-2]}00;\n"
             else:
                 complete = complete + f"color: #0000{param}00;\n"
         
@@ -146,4 +152,5 @@ def assemble(file: Path | str, output: Path | None, offset: int = 0):
     if output is None:
         return complete
     with open(output, 'w') as f:
+        print("AA")
         f.write(complete)

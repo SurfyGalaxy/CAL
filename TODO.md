@@ -4,4 +4,3 @@
 - Debugger
 - use FAT32 (written in CAL ASM)
 - use variable width instructions (32-bit disk, 16-bit RAM)
-- double dereference because that's kinda important

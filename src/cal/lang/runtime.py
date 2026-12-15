@@ -15,8 +15,12 @@ class computer():
     
     def lookup(self, param):
         if isinstance(param, tuple):
-            result = f"{param[0](int(param[1], 16)):02X}"
-            return result
+            a = len(param)
+            if a == 2:
+                return f"{param[0](int(param[1], 16)):02X}"
+            elif a == 3:
+                return f"{param[0](param[0](int(param[1], 16))):02X}"
+
         return param
     
     def step(self):
