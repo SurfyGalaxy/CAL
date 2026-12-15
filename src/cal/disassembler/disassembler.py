@@ -27,7 +27,8 @@ def disassemble(file, output):
     line_number = 1
     for index, block in enumerate(blocks):
         if index != 0:
-            string = f"{string}\nBLOCK"
+            string = f"{string}\n{line_number}=BLOCK"
+            line_number += 1
         for line in block:
             string = f"{string}\n{line_number}=\"{line}\""
             line_number += 1
