@@ -91,7 +91,7 @@
     },
     "12": {
         "word": "AND",
-        "function": "ADD",
+        "function": "AND",
         "length": 2
     },
     "13": {
@@ -110,12 +110,12 @@
         "length": 2
     },
     "16": {
-        "word": "SLL",
+        "word": "SHL",
         "function": "SLL",
         "length": 2
     },
     "17": {
-        "word": "SLR",
+        "word": "SHR",
         "function": "SLR",
         "length": 2
     }

@@ -9,6 +9,7 @@ class computer():
         self.line = 0 # Line # within 1 block
         self.block = 0 # Which block to look in
         self.stack = []
+        self.tick = 0
 
         self.PROGRAM = parser.parse(Path(program))
         disk.reload_cache()
@@ -16,7 +17,7 @@ class computer():
     def lookup(self, param):
         from .ram import ram
         if isinstance(param, tuple):
-            return f"{ram.read(self.lookup(param[1])):02X}"
+            return f"{ram.read(int(self.lookup(param[1]), 16)):02X}"
         return param
     def step(self):
         try:
@@ -26,12 +27,17 @@ class computer():
             print(f"InvalidJumpError: Jumped to a non-existent position B{self.block}/L{self.line + 1}")
             sys.exit(1)
         params = []
-        opcode = instruction.pop(0)
-        for param in instruction:
+        opcode = instruction[0]
+        for param in instruction[1:]:
             params.append(self.lookup(param))
         
         method = getattr(self, opcode)
         self.past_position = f"B{self.block}/L{self.line + 1}"
+
+        print(f"Tick {self.tick}: \nPosition: B{self.block}/L{self.line}\nInstruction: {opcode} {params}\n")
+        import time
+        time.sleep(0.1)
+        self.tick += 1
         method(params)
 
         try:
@@ -243,7 +249,7 @@ class computer():
         result = result & 0xFFFFFFFF
         ram.write(int(a[0], 16), result)
     
-    def SHL(self, a):
+    def SLL(self, a):
         from .ram import ram
         result = ram.read(int(a[0], 16)) << int(a[1], 16)
 
@@ -256,7 +262,7 @@ class computer():
             self.ZF = False
         ram.write(int(a[0], 16), result)
 
-    def SHR(self, a):
+    def SLR(self, a):
         from .ram import ram
         result = (ram.read(int(a[0], 16)) & 0xFFFFFFFF) >> int(a[1], 16)
 

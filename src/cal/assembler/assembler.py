@@ -7,7 +7,7 @@ from io import StringIO
 
 from dotenv import dotenv_values
 
-from . import linker
+JUMPS = {"JMP", "JE", "JZ", "JNE", "JNZ", "JB", "JA", "JAE", "JBE"}  # every jump mnemonic in opcodes.json
 
 def verify_hex(string: str) -> bool:
     brackets = 0
@@ -22,15 +22,18 @@ def verify_hex(string: str) -> bool:
         return True
     return False
 
+def split_blocks(hex_string: str) -> list[str]:
+    return hex_string.split("ZZ")
+
 def assemble(file: Path | str, output: Path | None, offset: int = 0):
     if isinstance(file, str):
         lines = sorted(dotenv_values(stream=StringIO(file)).items(), key=lambda item: int(item[0]))
     else:
         lines = sorted(dotenv_values(file).items(), key=lambda item: int(item[0]))
 
-        if not Path(resources.files(__package__).joinpath("opcodes.json")).is_file():
-            from . import error
-            error.traceback(error.INTERNALMISSING)
+    if not Path(resources.files(__package__).joinpath("opcodes.json")).is_file():
+        from . import error
+        error.traceback(error.INTERNALMISSING)
     with open(resources.files(__package__).joinpath("opcodes.json")) as f:
         opcodes = json.load(f)
     
@@ -70,15 +73,15 @@ def assemble(file: Path | str, output: Path | None, offset: int = 0):
                 sys.exit(1)
             flags = f"{(len(param) - len(param_data)) // 2}0"
             if len(param_data) > 2:
-                complete = f"{complete}66{code}{flags}{param_data}"
+                complete = f"{complete}66{code}{flags}{int(param_data, 16):08X}"
             else:
-                complete = f"{complete}{code}{flags}{param_data}"
+                complete = f"{complete}{code}{flags}{int(param_data, 16):02X}"
         
         elif code == "BLOCK": 
             if len(command) != 1:
                 print(f"SyntaxError: {command[0]} expects 0 parameters, got {len(command) - 1}\nLine {expression[0]}: '{line_string}'")
                 sys.exit(1)
-            complete = f"{complete}FF"
+            complete = f"{complete}ZZ"
             block += 1
         
         elif code == "INCLUDE": 
@@ -113,8 +116,11 @@ def assemble(file: Path | str, output: Path | None, offset: int = 0):
                 param = param.upper().strip(',')
                 param_data = param.strip("[]")
                 if not verify_hex(param):
-                    print(f"SyntaxError: Invalid hex\nLine{expression[0]}: '{line_string}'")
+                    print(f"SyntaxError: Invalid hex\nLine {expression[0]}: '{line_string}'")
                     sys.exit(1)
+                if index == 0 and command[0].upper() in JUMPS and param == param_data:
+                    param_data = f"{int(param_data, 16) + offset:X}"   # relocate block target
+                    param = param_data
                 flags = f"{flags}{(len(param) - len(param_data)) // 2}"
                 if len(param_data) > 2:
                     extended = True
@@ -130,52 +136,42 @@ def assemble(file: Path | str, output: Path | None, offset: int = 0):
             else:
                 complete = f"{complete}{code}{flags}{params}"
 
-
+    print(complete)
+    # --- link modules ---
     module_strings = []
-    modules = {}
-    for module in to_link:
-        if Path(module).stem in modules:
-            print(f"DualIncludeError: Module '{module}' included twice")
-        string = assemble(Path(module), None)
+    module_starts = {}
+    next_start = block          # offset + number of blocks in the main program
+    for path in to_link:
+        stem = Path(path).stem
+        if stem in module_starts:
+            print(f"DualIncludeError: Module '{path}' included twice")
+            sys.exit(1)
+        string = assemble(Path(path), None, next_start)
         module_strings.append(string)
-        module_length = len(string.split("FF"))
-        modules[Path(module).stem] = module_length
+        module_starts[stem] = next_start
+        next_start += len(split_blocks(string))
+
+    # --- resolve RUN placeholders ---
     fragments = complete.split("RR")
-    program_length = len(fragments)
     program_tape = fragments[0]
-    for index, call in enumerate(to_run, start=1):
-        program_tape += f"{modules[call[0]] + int(call[1], 16):08X}{fragments[index]}"
-    complete = program_tape
-    for module in module_strings:
-        complete += f"FF{module}"
-    if len(complete) % 8 > 0:
-        error = 4 - (len(complete) % 8 // 2)
-        complete += "90" * error
-    program_string = complete
-    complete_blocks = [complete[i : i + 8] for i in range(0, len(complete), 8)]
-    complete = f".block{offset} {'{'}"
-    func = 1 + offset
-    for block in complete_blocks:
-        byte = [block[i : i + 2] for i in range(0, len(block), 2)]
-        color = ''
-        end = False
-        for index, part in enumerate(byte):
-            if part == "FF":
-                color = color + "90" * (4 - index)
-                end = True
-            else:
-                color = f"{color}{part}"
-        if end:
-            if color == "90909090":
-                complete += f"\ncolor: #FFFFFFFF;{'}'}\n.block{func} {'{'}"
-            else:
-                complete += f"\ncolor: #{color};\ncolor: #FFFFFF;\n{'}'}\n.block{func} {'{'}"
-            func += 1
-        else:
-            complete += f"\ncolor: #{color};"
-    complete += "\ncolor: #FFFFFF;\n}"
-    
+    for index, (module, target) in enumerate(to_run, start=1):
+        address = module_starts[module] + int(target, 16)
+        program_tape += f"{address:08X}{fragments[index]}"
+
+    program_string = program_tape + "".join(f"ZZ{m}" for m in module_strings)
+
     if output is None:
         return program_string
-    with open(output, 'w') as f:
-        f.write(complete)
+
+    # --- emit blocks: every ZZ starts a new block ---
+    out = []
+    for n, blk in enumerate(split_blocks(program_string), start=offset):
+        blk += "90" * (-(len(blk) // 2) % 4)      # pad to a multiple of 4 bytes
+        out.append(f".block{n} {{")
+        for i in range(0, len(blk), 8):
+            out.append(f"color: #{blk[i:i+8]};")
+        out.append("color: #FFFFFF;")
+        out.append("}")
+
+    with open(output, "w") as f:
+        f.write("\n".join(out) + "\n")
